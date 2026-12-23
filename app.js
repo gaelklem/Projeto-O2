@@ -509,7 +509,13 @@ const musclesFor = name => ({ ...(state.exerciseMap?.[name] || MUSCLE_MAP[name] 
             renderAll();
         }
 
+        function toggleCopyMenu(wIdx) {
+            state.copyMenuOpen[wIdx] = !state.copyMenuOpen[wIdx];
+            renderAll();
+        }
+
         function copyWeek(fromIdx, toIdx) {
+            if (state.weeks[toIdx].days.some(d => d.length) && !confirm(`Substituir a Semana ${toIdx + 1} pela Semana ${fromIdx + 1}?`)) return;
             state.weeks[toIdx] = JSON.parse(JSON.stringify(state.weeks[fromIdx]));
             if (!state.parentMap) state.parentMap = {};
             if (state.parentMap[fromIdx] === toIdx) delete state.parentMap[fromIdx];
