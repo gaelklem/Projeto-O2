@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto O2 — 3 Semanas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        crimson: {
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen bg-[#050505] text-white antialiased selection:bg-red-600 selection:text-white">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 border-b border-neutral-900 bg-black/90 backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600 text-white shadow-lg shadow-red-900/40">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M5 7v6m14-6v6M7 10h10M7 6v8m10-8v8" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-black tracking-tight sm:text-lg">
+                        Projeto <span class="text-red-500">O2</span>
+                    </h1>
+                    <p class="text-[11px] font-medium text-neutral-400">Configurador Interativo • 3 Semanas</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openCatalogModal('muscles')" class="click-card rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-semibold text-neutral-200 hover:border-red-600 hover:text-white">
+                    + Músculos
+                </button>
+                <button onclick="openCatalogModal('exercises')" class="click-card rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-semibold text-neutral-200 hover:border-red-600 hover:text-white">
+                    + Exercícios
+                </button>
+                <button onclick="exportData()" class="click-card rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white shadow-md shadow-red-900/30 hover:bg-red-500">
+                    PDF / Texto
+                </button>
+                <button onclick="downloadBackup()" class="rounded-xl border border-neutral-800 px-3 py-2 text-xs font-semibold">Salvar backup</button>
+                <label class="cursor-pointer rounded-xl border border-neutral-800 px-3 py-2 text-xs font-semibold">Abrir backup<input type="file" accept=".json" class="hidden" onchange="loadBackup(this)"></label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="mx-auto max-w-7xl px-3 py-5 sm:px-6">
+        <!-- Toast Notification Container -->
+        <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-xl border border-red-600/60 bg-black/95 px-4 py-2.5 text-xs font-bold text-white opacity-0 shadow-2xl shadow-red-950/60 transition-all duration-200">
+            Ação concluída
+        </div>
+
+        <!-- Weeks Grid / Tabs -->
+        <div id="weeks-container" class="space-y-6"></div>
+    </main>
+
+    <!-- MODAL: Add / Edit Exercise in a Day -->
+    <div id="exercise-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+        <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-neutral-800 bg-[#0a0a0a] p-4 shadow-2xl sm:rounded-3xl sm:p-6">
+            <!-- Modal Header -->
+            <div class="mb-4 flex items-center justify-between border-b border-neutral-900 pb-3">
+                <div>
+                    <h2 id="modal-title" class="text-base font-black tracking-tight text-white sm:text-lg">Adicionar Exercício</h2>
+                    <p id="modal-subtitle" class="text-xs font-medium text-red-500">Semana 1 • Segunda</p>
+                </div>
+                <button onclick="closeExerciseModal()" class="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-red-600 hover:text-white">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Copy Config From Another Exercise (Optional) -->
+            <div id="copy-config-bar" class="mb-4 hidden rounded-2xl border border-neutral-800 bg-neutral-950 p-3">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Copiar séries / repetições de outro exercício:</p>
+                    <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                        <span class="text-neutral-400">Copiar configuração da série?</span>
+                        <button type="button" id="copy-per-set-yes" onclick="setCopyPerSet(true)" class="rounded-md border border-neutral-700 bg-black px-2 py-0.5 text-neutral-400 hover:border-red-600 hover:text-white">Sim</button>
+                        <button type="button" id="copy-per-set-no" onclick="setCopyPerSet(false)" class="rounded-md border border-red-600 bg-red-600 px-2 py-0.5 text-white">Não</button>
+                    </div>
+                </div>
+                <div id="copy-config-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Step 1: Select Exercise -->
+            <div class="mb-5">
+                <div class="mb-2 flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-neutral-300">1. Exercício (Clique)</label>
+                    <button onclick="openInlineAddExercise()" class="text-[11px] font-bold text-red-500 hover:text-red-400">+ Novo exercício</button>
+                </div>
+                <div id="inline-add-exercise" class="mb-2 hidden flex gap-2">
+                    <input id="new-ex-name" type="text" placeholder="Nome do novo exercício..." class="flex-1 rounded-xl border border-neutral-700 bg-black px-3 py-2 text-xs text-white focus:border-red-600 focus:outline-none">
+                    <button onclick="saveInlineExercise()" class="rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-500">Salvar</button>
+                </div>
+                <input id="exercise-search" type="text" oninput="renderExercisePicker()" placeholder="Filtrar exercício..." class="mb-2 w-full rounded-xl border border-neutral-800 bg-black px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-red-600 focus:outline-none">
+                <div id="exercise-picker" class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-neutral-900 bg-black/60 p-2.5"></div>
+            </div>
+
+            <!-- Step 2: Muscles & Weights (1.0 or 0.5) -->
+            <div class="mb-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-xs font-bold uppercase tracking-wider text-neutral-300">2. Músculos & Peso da Série</label>
+                    <div class="flex items-center gap-2 text-[10px] font-semibold">
+                        <span class="rounded-md bg-red-600 px-1.5 py-0.5 text-white">1.0 Principal</span>
+                        <span class="rounded-md border border-red-500 bg-red-950/60 px-1.5 py-0.5 text-red-300">0.5 Secundário</span>
+                        <button onclick="openInlineAddMuscle()" class="ml-1 text-red-500 hover:text-red-400">+ Músculo</button>
+                    </div>
+                </div>
+                <div id="inline-add-muscle" class="mb-2 hidden flex gap-2">
+                    <input id="new-muscle-name" type="text" placeholder="Nome do novo músculo..." class="flex-1 rounded-xl border border-neutral-700 bg-black px-3 py-2 text-xs text-white focus:border-red-600 focus:outline-none">
+                    <button onclick="saveInlineMuscle()" class="rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-500">Salvar</button>
+                </div>
+                <p class="mb-2 text-[11px] text-neutral-500">Clique no músculo para alternar: Off → <span class="text-white font-semibold">1.0 (Principal)</span> → <span class="text-red-400 font-semibold">0.5 (Secundário)</span> → Off</p>
+                <div id="muscle-picker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Step 3: Sets & Reps -->
+            <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="rounded-2xl border border-neutral-900 bg-black/70 p-3">
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="text-xs font-bold uppercase tracking-wider text-neutral-300">3. Séries</label>
+                        <div class="flex rounded-lg border border-neutral-800 bg-neutral-950 p-0.5 text-[10px] font-bold">
+                            <button id="sets-mode-fixed" onclick="setSetsMode('fixed')" class="rounded-md bg-red-600 px-2 py-0.5 text-white">Fixo</button>
+                            <button id="sets-mode-range" onclick="setSetsMode('range')" class="rounded-md px-2 py-0.5 text-neutral-400 hover:text-white">Faixa</button>
+                        </div>
+                    </div>
+                    <input id="input-sets" type="text" oninput="syncSetsCount()" placeholder="Ex: 3" value="3" class="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm font-bold text-white focus:border-red-600 focus:outline-none">
+                    <div id="quick-sets-chips" class="mt-2 flex flex-wrap gap-1"></div>
+                </div>
+
+                <div class="rounded-2xl border border-neutral-900 bg-black/70 p-3">
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="text-xs font-bold uppercase tracking-wider text-neutral-300">4. Repetições (Padrão)</label>
+                        <div class="flex rounded-lg border border-neutral-800 bg-neutral-950 p-0.5 text-[10px] font-bold">
+                            <button id="reps-mode-fixed" onclick="setRepsMode('fixed')" class="rounded-md bg-red-600 px-2 py-0.5 text-white">Fixo</button>
+                            <button id="reps-mode-range" onclick="setRepsMode('range')" class="rounded-md px-2 py-0.5 text-neutral-400 hover:text-white">Faixa</button>
+                        </div>
+                    </div>
+                    <input id="input-reps" type="text" oninput="applyDefaultRepsToSets(this.value)" placeholder="Ex: 10" value="10" class="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm font-bold text-white focus:border-red-600 focus:outline-none">
+                    <div id="quick-reps-chips" class="mt-2 flex flex-wrap gap-1"></div>
+                </div>
+            </div>
+
+            <!-- Focus Day (Force vs Reps) + General Load -->
+            <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="rounded-2xl border border-neutral-900 bg-black/70 p-3">
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-300">5. Peso Geral (Opcional)</label>
+                    <input id="input-general-load" type="text" oninput="applyGeneralLoadToSets(this.value)" placeholder="Ex: 40kg" class="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm font-semibold text-white focus:border-red-600 focus:outline-none">
+                </div>
+                <div class="rounded-2xl border border-neutral-900 bg-black/70 p-3">
+                    <label class="mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-300">6. Foco do Dia</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="focus-none" onclick="setDayFocus('')" class="rounded-lg border border-red-600 bg-red-600/20 px-2.5 py-1.5 text-[11px] font-bold text-white">Padrão</button>
+                        <button id="focus-forca" onclick="setDayFocus('forca')" class="rounded-lg border border-neutral-800 bg-neutral-950 px-2.5 py-1.5 text-[11px] font-bold text-neutral-300">Força</button>
+                        <button id="focus-reps" onclick="setDayFocus('reps')" class="rounded-lg border border-neutral-800 bg-neutral-950 px-2.5 py-1.5 text-[11px] font-bold text-neutral-300">Execução</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 7: Spreadsheet-style Per-Set Table (matching user image) -->
+            <div class="mb-6 rounded-2xl border border-neutral-900 bg-black/70 p-3">
+                <div class="mb-2 flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-neutral-300">7. Configuração por Série</label>
+                    <span class="text-[10px] font-semibold text-neutral-400">Clique em Sim/Não ou preencha</span>
+                </div>
+                <div id="per-set-table-wrapper" class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button onclick="closeExerciseModal()" class="w-1/3 rounded-2xl border border-neutral-800 bg-neutral-950 py-3 text-xs font-bold text-neutral-300 hover:border-neutral-600">Cancelar</button>
+                <button onclick="saveExerciseToDay()" class="w-2/3 rounded-2xl bg-red-600 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-red-900/40 hover:bg-red-500">Salvar no Dia</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Move Exercise to Another Day -->
+    <div id="move-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-5 shadow-2xl">
+            <h3 class="mb-1 text-base font-black text-white">Mover / Copiar Exercício</h3>
+            <p id="move-subtitle" class="mb-3 text-xs text-neutral-400">Escolha os dias de destino:</p>
+            <div id="move-days-grid" class="grid grid-cols-2 gap-2"></div>
+            <label class="mt-4 flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-800 bg-black px-3 py-2.5 text-xs font-bold text-neutral-200 hover:border-red-600/60">
+                <input id="move-keep-original" type="checkbox" class="h-4 w-4 accent-red-600">
+                <span>Manter no dia atual (duplicar)</span>
+            </label>
+            <div class="mt-4 flex gap-2">
+                <button onclick="closeMoveModal()" class="w-1/3 rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 text-xs font-bold text-neutral-300 hover:border-neutral-600">Cancelar</button>
+                <button onclick="executeMove()" class="w-2/3 rounded-xl bg-red-600 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-red-500">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Propagate Changes to Copied Weeks (Parent -> Children) -->
+    <div id="propagate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-3xl border border-red-600/70 bg-[#0a0a0a] p-5 shadow-2xl">
+            <h3 class="mb-1 text-base font-black text-white">Alterar treinos copiados?</h3>
+            <p id="propagate-text" class="mb-4 text-xs text-neutral-300">Alterar treinos que foram copiados desse?</p>
+            <div class="flex gap-2">
+                <button onclick="resolvePropagate(false)" class="w-1/2 rounded-xl border border-neutral-800 bg-neutral-950 py-2.5 text-xs font-bold text-neutral-300 hover:border-neutral-600">Só esta semana</button>
+                <button onclick="resolvePropagate(true)" class="w-1/2 rounded-xl bg-red-600 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-red-500">Sim, alterar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Manage Catalog (Muscles / Exercises) -->
+    <div id="catalog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-5 shadow-2xl">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 id="catalog-title" class="text-base font-black text-white">Gerenciar Músculos</h3>
+                <button onclick="closeCatalogModal()" class="flex h-8 w-8 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-red-600 hover:text-white">✕</button>
+            </div>
+            <div class="mb-4 flex gap-2">
+                <input id="catalog-input" type="text" placeholder="Adicionar novo..." class="flex-1 rounded-xl border border-neutral-800 bg-black px-3 py-2 text-xs text-white focus:border-red-600 focus:outline-none">
+                <button onclick="addCatalogItem()" class="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-500">Adicionar</button>
+            </div>
+            <div id="catalog-list" class="flex flex-wrap gap-1.5"></div>
+            <button onclick="restoreMuscles()" class="mt-4 w-full rounded-xl border border-neutral-700 py-2.5 text-xs font-bold hover:border-red-600">Restaurar músculos padrão nos treinos</button>
+        </div>
+    </div>
+
+    <!-- MODAL: Export Summary (Choose Weeks 1, 2, 3) -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-5 shadow-2xl">
+            <div class="mb-3 flex items-center justify-between">
+                <h3 class="text-base font-black text-white">Exportar treino</h3>
+                <button onclick="closeExportModal()" class="flex h-8 w-8 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-red-600 hover:text-white">✕</button>
+            </div>
+            <p class="mb-3 text-xs text-neutral-400">Escolha quais semanas deseja exportar (1 ou mais):</p>
+            <div class="mb-4 grid grid-cols-3 gap-2">
+                <button type="button" id="export-week-0" onclick="toggleExportWeek(0)" class="rounded-xl border border-red-600 bg-red-600 py-3 text-xs font-black text-white transition">Semana 1</button>
+                <button type="button" id="export-week-1" onclick="toggleExportWeek(1)" class="rounded-xl border border-red-600 bg-red-600 py-3 text-xs font-black text-white transition">Semana 2</button>
+                <button type="button" id="export-week-2" onclick="toggleExportWeek(2)" class="rounded-xl border border-red-600 bg-red-600 py-3 text-xs font-black text-white transition">Semana 3</button>
+            </div>
+            <div class="space-y-2">
+                <button onclick="downloadPdf()" class="w-full rounded-xl bg-white py-3 text-xs font-black text-black">Baixar PDF</button>
+                <button onclick="confirmExportData()" class="w-full rounded-xl bg-red-600 py-3 text-xs font-black text-white hover:bg-red-500">Copiar como texto</button>
+                <button onclick="confirmExportData('whatsapp')" class="w-full rounded-xl bg-green-700 py-3 text-xs font-black text-white hover:bg-green-600">Enviar no WhatsApp</button>
+                <button onclick="closeExportModal()" class="w-full rounded-xl border border-neutral-800 py-2.5 text-xs font-bold text-neutral-300">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+    <script src="exercicios.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
